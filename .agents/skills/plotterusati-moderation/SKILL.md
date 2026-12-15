@@ -18,7 +18,7 @@ Usa questa skill quando l'utente chiede di moderare/vagliare gli annunci di `www
 
 2. **Ispeziona testo e immagini di ogni annuncio**:
    - Leggi `%TEMP%\plotterusati-moderation\pending.json` con `read_file`.
-   - Per **ogni** annuncio che ha file in `local_images`, apri almeno la prima immagine con `read_file` per verificare visivamente che l'immagine sia pertinente e non sia spam/fuori tema.
+   - Per **ogni** annuncio che ha file in `local_images`, apri almeno la prima immagine con `read_file` per verificare visivamente che l'immagine sia pertinente, non sia spam/fuori tema e **controllane l'orientamento** (se è ruotata di 90°, 180° o 270° rispetto al verso corretto).
 
 3. **Classifica ogni annuncio secondo le regole concordate**:
    - **PUBBLICA (`publish`)**: annuncio **in italiano** chiaramente pertinente al mondo **plotter / stampa grande formato / DTF / DTG / UV / sublimazione / calandre / laminatrici / taglierine / inchiostri / consumabili / supporti / ricambi** **CON almeno 1 immagine pertinente**.
@@ -28,12 +28,17 @@ Usa questa skill quando l'utente chiede di moderare/vagliare gli annunci di `www
    - **ATTESA FOTO** *(non inviare nell'apply)*: annuncio pertinente **senza immagini** con **`age_days < 7`**. Resta in `Da pubblicare` per dare 7 giorni all'inserzionista; segnalalo nel report con i giorni rimanenti.
    - **DUBBIO** *(non inviare nell'apply)*: casi ambigui (es. annuncio pertinente ma in lingua straniera, annunci "Cerco / Compro", immagine illeggibile o di dubbia pertinenza). Resta in `Da pubblicare`; segnalalo nel report per revisione manuale.
 
+   - **ROTAZIONE IMMAGINI (`rotate_images`)**: per qualsiasi annuncio destinato a `publish` che abbia una o più foto ruotate (es. foto storte di lato o capovolte), calcola i gradi di rotazione **oraria** necessari per raddrizzarla (`90`, `180` o `270`, dove `90` ruota in senso orario di un quarto di giro e `270` in senso antiorario) e aggiungi l'elemento in `rotate_images` con `id_ad`, `index` (indice 1-based dell'immagine come riportato in `images[].index`) e `degrees`. L'endpoint ruota prima le immagini sul server (originale + miniatura) e poi pubblica l'annuncio.
+
 4. **Applica le decisioni**:
    Scrivi il file JSON `%TEMP%\plotterusati-moderation\decision.json`:
    ```json
    {
      "dry_run": false,
-     "publish": [10101, 10102],
+     "rotate_images": [
+       { "id_ad": 10108, "index": 1, "degrees": 90 }
+     ],
+     "publish": [10101, 10102, 10108],
      "spam": [10103, 10105, 10106],
      "delete": [10090]
    }

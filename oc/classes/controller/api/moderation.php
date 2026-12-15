@@ -155,22 +155,113 @@ class Controller_Api_Moderation extends Kohana_Controller {
             $this->_json_error('Invalid JSON body', 400);
         }
 
-        $dry_run     = ! empty($payload['dry_run']);
-        $publish_ids = $this->_sanitize_ids($payload['publish'] ?? array());
-        $spam_ids    = $this->_sanitize_ids($payload['spam'] ?? array());
-        $delete_ids  = $this->_sanitize_ids($payload['delete'] ?? array());
+        $dry_run       = ! empty($payload['dry_run']);
+        $rotate_items  = is_array($payload['rotate_images'] ?? NULL) ? $payload['rotate_images'] : array();
+        $publish_ids   = $this->_sanitize_ids($payload['publish'] ?? array());
+        $spam_ids      = $this->_sanitize_ids($payload['spam'] ?? array());
+        $delete_ids    = $this->_sanitize_ids($payload['delete'] ?? array());
 
         $min_delete_age = isset($this->_mod_config['delete_min_age_days'])
             ? (float) $this->_mod_config['delete_min_age_days']
             : 7.0;
 
         $results = array(
+            'rotated'   => array(),
             'published' => array(),
             'spammed'   => array(),
             'deleted'   => array(),
             'skipped'   => array(),
             'errors'    => array(),
         );
+
+        // Esegue prima eventuali rotazioni richieste sulle immagini (cosi' la pubblicazione trova gia' le foto corrette)
+        foreach ($rotate_items as $rot)
+        {
+            if (! is_array($rot))
+            {
+                continue;
+            }
+
+            $id_ad   = isset($rot['id_ad']) ? (int) $rot['id_ad'] : 0;
+            $index   = isset($rot['index']) ? (int) $rot['index'] : 1;
+            $degrees = isset($rot['degrees']) ? (int) $rot['degrees'] : 0;
+
+            if ($degrees === -90)
+            {
+                $degrees = 270;
+            }
+
+            if ($id_ad <= 0 || $index <= 0 || ! in_array($degrees, array(90, 180, 270), TRUE))
+            {
+                $results['skipped'][] = array(
+                    'id_ad'  => $id_ad,
+                    'action' => 'rotate',
+                    'reason' => 'Invalid rotate_images parameters (allowed degrees: 90, 180, 270)',
+                );
+                continue;
+            }
+
+            $ad = new Model_Ad($id_ad);
+            if (! $ad->loaded())
+            {
+                $results['skipped'][] = array('id_ad' => $id_ad, 'action' => 'rotate', 'reason' => 'Not found');
+                continue;
+            }
+            if ((int) $ad->status !== Model_Ad::STATUS_NOPUBLISHED)
+            {
+                $results['skipped'][] = array('id_ad' => $id_ad, 'action' => 'rotate', 'reason' => 'Status is not pending (' . $ad->status . ')');
+                continue;
+            }
+
+            $route = $ad->image_path();
+            if ($route === FALSE)
+            {
+                $results['errors'][] = array('id_ad' => $id_ad, 'action' => 'rotate', 'error' => 'Image path not available');
+                continue;
+            }
+
+            $orig_file  = DOCROOT . $route . $ad->seotitle . '_' . $index . '.jpg';
+            $thumb_file = DOCROOT . $route . 'thumb_' . $ad->seotitle . '_' . $index . '.jpg';
+
+            if (! is_file($orig_file) && ! is_file($thumb_file))
+            {
+                $results['skipped'][] = array('id_ad' => $id_ad, 'action' => 'rotate', 'reason' => 'Image index ' . $index . ' not found on disk');
+                continue;
+            }
+
+            if ($dry_run)
+            {
+                $results['rotated'][] = array('id_ad' => $id_ad, 'index' => $index, 'degrees' => $degrees, 'dry_run' => TRUE);
+                continue;
+            }
+
+            try
+            {
+                $quality = (int) core::config('image.quality');
+                if ($quality <= 0 || $quality > 100)
+                {
+                    $quality = 95;
+                }
+
+                if (is_file($orig_file))
+                {
+                    Image::factory($orig_file)->rotate($degrees)->save($orig_file, $quality);
+                }
+                if (is_file($thumb_file))
+                {
+                    Image::factory($thumb_file)->rotate($degrees)->save($thumb_file, $quality);
+                }
+
+                $ad->last_modified = Date::unix2mysql();
+                $ad->save();
+
+                $results['rotated'][] = array('id_ad' => $id_ad, 'index' => $index, 'degrees' => $degrees, 'dry_run' => FALSE);
+            }
+            catch (Exception $e)
+            {
+                $results['errors'][] = array('id_ad' => $id_ad, 'action' => 'rotate', 'error' => $e->getMessage());
+            }
+        }
 
         foreach ($publish_ids as $id_ad)
         {
@@ -413,9 +504,10 @@ class Controller_Api_Moderation extends Kohana_Controller {
     {
         $log_file = APPPATH . 'logs/moderation_api.log';
         $line = sprintf(
-            "[%s] dry_run=%s published=%d spammed=%d deleted=%d skipped=%d errors=%d\n",
+            "[%s] dry_run=%s rotated=%d published=%d spammed=%d deleted=%d skipped=%d errors=%d\n",
             date('c'),
             $dry_run ? '1' : '0',
+            isset($results['rotated']) ? count($results['rotated']) : 0,
             count($results['published']),
             count($results['spammed']),
             count($results['deleted']),
