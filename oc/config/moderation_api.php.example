@@ -1,0 +1,12 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/**
+ * Configurazione per l'API di moderazione annunci (Controller_Api_Moderation).
+ *
+ * Copia questo file in `oc/config/moderation_api.php` (ignorato da Git)
+ * e imposta un token casuale sicuro (almeno 32 byte / 64 caratteri hex).
+ */
+return array(
+    'enabled' => TRUE,
+    'token'   => 'SOSTITUISCI_CON_TOKEN_CASUALE_SICURO_64_CARATTERI',
+    'delete_min_age_days' => 7,
+);

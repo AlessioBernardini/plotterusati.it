@@ -13,3 +13,4 @@ oc/codecept.phar
 oc/tests/_output/*
 /vendor
 /node_modules
+oc/config/moderation_api.php
