@@ -243,11 +243,38 @@ class Controller_Api_Moderation extends Kohana_Controller {
                     $quality = 95;
                 }
 
+                $width_thumb  = (int) core::config('image.width_thumb');
+                $height_thumb = core::config('image.height_thumb');
+                $height_thumb = is_numeric($height_thumb) ? (int) $height_thumb : NULL;
+
                 if (is_file($orig_file))
                 {
                     Image::factory($orig_file)->rotate($degrees)->save($orig_file, $quality);
+
+                    // Rigenera la miniatura dall'originale gia' ruotato con le stesse proporzioni di Model_Ad::save_image_file()
+                    if ($width_thumb > 0)
+                    {
+                        Image::factory($orig_file)
+                            ->resize($width_thumb, $height_thumb, Image::INVERSE)
+                            ->save($thumb_file, $quality);
+
+                        if ($height_thumb !== NULL)
+                        {
+                            $thumb_size = getimagesize($thumb_file);
+                            if ($thumb_size !== FALSE && ($thumb_size[1] > $height_thumb || $thumb_size[0] > $width_thumb))
+                            {
+                                Image::factory($thumb_file)
+                                    ->crop($width_thumb, $height_thumb)
+                                    ->save($thumb_file, $quality);
+                            }
+                        }
+                    }
+                    elseif (is_file($thumb_file))
+                    {
+                        Image::factory($thumb_file)->rotate($degrees)->save($thumb_file, $quality);
+                    }
                 }
-                if (is_file($thumb_file))
+                elseif (is_file($thumb_file))
                 {
                     Image::factory($thumb_file)->rotate($degrees)->save($thumb_file, $quality);
                 }
