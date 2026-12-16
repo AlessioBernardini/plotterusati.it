@@ -267,6 +267,8 @@ class ImageFly
      */
     private function _create_cached()
     {
+        $this->image->orientate();
+
         if($this->url_params['c'])
         {
             // Resize to highest width or height with overflow on the larger side

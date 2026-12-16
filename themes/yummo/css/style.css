@@ -959,6 +959,11 @@ input[name="coupon"]{
 }
 
 .latest_ads img{ width:100%; }
+.latest_ads picture img {
+  width: 100%;
+  aspect-ratio: 9 / 5;
+  object-fit: cover;
+}
 
 .latest_ads h5 {
   margin:5px 0;

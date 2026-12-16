@@ -249,7 +249,7 @@ class Controller_Api_Moderation extends Kohana_Controller {
 
                 if (is_file($orig_file))
                 {
-                    Image::factory($orig_file)->rotate($degrees)->save($orig_file, $quality);
+                    Image::factory($orig_file)->orientate()->rotate($degrees)->save($orig_file, $quality);
 
                     // Rigenera la miniatura dall'originale gia' ruotato con le stesse proporzioni di Model_Ad::save_image_file()
                     if ($width_thumb > 0)
@@ -271,12 +271,25 @@ class Controller_Api_Moderation extends Kohana_Controller {
                     }
                     elseif (is_file($thumb_file))
                     {
-                        Image::factory($thumb_file)->rotate($degrees)->save($thumb_file, $quality);
+                        Image::factory($thumb_file)->orientate()->rotate($degrees)->save($thumb_file, $quality);
                     }
                 }
                 elseif (is_file($thumb_file))
                 {
-                    Image::factory($thumb_file)->rotate($degrees)->save($thumb_file, $quality);
+                    Image::factory($thumb_file)->orientate()->rotate($degrees)->save($thumb_file, $quality);
+                }
+
+                // Svuota eventuale cache imagefly per questo annuncio cosi' homepage e liste rigenerano subito il crop
+                $imagefly_cache_dir = DOCROOT . 'images/cache/' . $route;
+                if (is_dir($imagefly_cache_dir))
+                {
+                    foreach (glob($imagefly_cache_dir . '*') as $cached_item)
+                    {
+                        if (is_file($cached_item))
+                        {
+                            @unlink($cached_item);
+                        }
+                    }
                 }
 
                 $ad->last_modified = Date::unix2mysql();
