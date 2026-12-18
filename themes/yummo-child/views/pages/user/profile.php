@@ -44,14 +44,14 @@
 	    <div class="col-xs-12 col-md-9">
                 <?php //se il ruole è = 11 è un rivenditore e scrivo RIvenditore vicino al nome
                     if($user->id_role == 11){
-                        ?><h3><?=$user->name?> (Rivenditore) <?=$user->is_verified_user()?></h3><?php
+                        ?><h3><?=HTML::chars($user->name)?> (Rivenditore) <?=$user->is_verified_user()?></h3><?php
                     }else{
-                        ?><h3><?=$user->name?> <?=$user->is_verified_user()?></h3><?php
+                        ?><h3><?=HTML::chars($user->name)?> <?=$user->is_verified_user()?></h3><?php
                     }
                 ?>
 
 	        <div class="text-description">
-	            <p><?=Text::bb2html($user->description,TRUE)?></p>
+	            <p><?=nl2br(HTML::chars(Text::removebbcode($user->description)))?></p>
 	        </div>
 
 	        <ul class="list-unstyled">
@@ -82,10 +82,13 @@
 				                        <i class="fa fa-times"></i>
 				                    <?else:?>
 				                    	<?php
-				                    	if(strpos($value, 'http') === false){
-				                    	    ?><a href="https://<?=$value?>" target="_blank"><?=$value?></a><?php
-				                    	}else{			                    	   
-				                    	    ?><a href="<?=$value?>" target="_blank"><?=$value?></a><?php
+				                    	$clean_val = trim($value);
+				                    	if (preg_match('#^https?://#i', $clean_val)) {
+				                    	    ?><a href="<?=HTML::chars($clean_val)?>" target="_blank" rel="nofollow noopener noreferrer"><?=HTML::chars($clean_val)?></a><?php
+				                    	} elseif (!preg_match('#^[a-z][a-z0-9+.-]*:#i', $clean_val) && strpos($clean_val, '.') !== false) {
+				                    	    ?><a href="https://<?=HTML::chars($clean_val)?>" target="_blank" rel="nofollow noopener noreferrer"><?=HTML::chars($clean_val)?></a><?php
+				                    	} else {
+				                    	    ?><?=HTML::chars($clean_val)?><?php
 				                    	}
 				                    	?>
 				                    <?endif?>

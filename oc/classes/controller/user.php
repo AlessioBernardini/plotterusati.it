@@ -25,7 +25,8 @@ class Controller_User extends Controller {
 
         $users = new Model_User();
         $users  ->select(array(DB::expr($query_count),'ads_count'))
-                ->where('status','=', Model_User::STATUS_ACTIVE);
+                ->where('status','=', Model_User::STATUS_ACTIVE)
+                ->where(DB::expr('EXISTS (SELECT 1 FROM '.$db_prefix.'ads WHERE '.$db_prefix.'ads.id_user = '.$db_prefix.'user.id_user AND '.$db_prefix.'ads.status = '.Model_Ad::STATUS_PUBLISHED.')'), '=', 1);
 
         //search filter
         if(core::request('search')!==NULL AND strlen(core::request('search'))>=3)
@@ -164,11 +165,10 @@ class Controller_User extends Controller {
                             ->order_by('created','desc');
 
 
-				// case when user dont have any ads
+				// case when user dont have any published ads: hide public profile (404)
 				if( ($count_all = $ads->count_all()) == 0)
                 {
-                    $profile_ads = NULL;
-                    $pagination  = NULL;
+                    throw HTTP_Exception::factory(404,__('Page not found'));
                 }
                 else
                 {
@@ -222,6 +222,16 @@ class Controller_User extends Controller {
             ->find();
 
         if (! $user->loaded() OR $user->rate === NULL)
+        {
+            throw HTTP_Exception::factory(404,__('Page not found'));
+        }
+
+        $published_ads_count = (new Model_Ad())
+            ->where('id_user', '=', $user->id_user)
+            ->where('status', '=', Model_Ad::STATUS_PUBLISHED)
+            ->count_all();
+
+        if ($published_ads_count == 0)
         {
             throw HTTP_Exception::factory(404,__('Page not found'));
         }

@@ -81,6 +81,9 @@ class Controller_Api_Auth extends Api_Auth {
 
     public function action_create()
     {
+        $this->_error(__('Registration via API is disabled'), 403);
+        return;
+
         $validation =   Validation::factory($this->request->post())
                             ->rule('name', 'not_empty')
                             ->rule('email', 'not_empty')

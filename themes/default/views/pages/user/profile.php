@@ -37,7 +37,7 @@
             <? endif ?>
         <?endif?>
         <div class="text-description">
-            <?=Text::bb2html($user->description,TRUE)?>
+            <?=nl2br(HTML::chars(Text::removebbcode($user->description)))?>
         </div>
     </div>
 </div>

@@ -59,9 +59,13 @@ class Sitemap {
         // robots file name
         //$sitemap->robotsFileName = 'robots.txt';
         
-        //users
+        //users (only users with at least 1 published ad)
+        $db_prefix = Database::instance('default')->table_prefix();
         $users = new Model_User();
-        $users = $users->select('seoname')->select('created')->where('status','=',Model_User::STATUS_ACTIVE)->find_all();
+        $users = $users->select('seoname')->select('created')
+            ->where('status','=',Model_User::STATUS_ACTIVE)
+            ->where(DB::expr('EXISTS (SELECT 1 FROM '.$db_prefix.'ads WHERE '.$db_prefix.'ads.id_user = '.$db_prefix.'user.id_user AND '.$db_prefix.'ads.status = '.Model_Ad::STATUS_PUBLISHED.')'), '=', 1)
+            ->find_all();
 
         foreach($users as $user)
         {
